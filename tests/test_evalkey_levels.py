@@ -146,3 +146,51 @@ def test_key_switch_gen_with_dropped_levels(cc):
 def test_key_gen_level_is_a_deprecated_no_op(cc):
     cc.SetKeyGenLevel(3)
     assert cc.GetKeyGenLevel() == 0
+
+
+def test_compress_eval_key(cc):
+    old, new = cc.KeyGen(), cc.KeyGen()
+    ciphertext = encrypt(cc, old)
+
+    compressed_key = cc.CompressEvalKey(cc.KeySwitchGen(old.secretKey, new.secretKey), LEVELS)
+    # the compressed key is too short for a ciphertext at the top level
+    with pytest.raises(RuntimeError):
+        cc.KeySwitch(ciphertext, compressed_key)
+    switched = cc.KeySwitch(cc.LevelReduce(ciphertext, None, LEVELS), compressed_key)
+    assert decrypt(cc, switched, new.secretKey) == pytest.approx(VALUES, abs=1e-3)
+
+
+def test_key_switch_and_mod_reduce(cc):
+    old, new = cc.KeyGen(), cc.KeyGen()
+    cc.EvalMultKeyGen(old.secretKey)
+    ciphertext = encrypt(cc, old)
+    squared = cc.EvalMult(ciphertext, ciphertext)
+    switch_key = cc.KeySwitchGen(old.secretKey, new.secretKey)
+    expected = [v * v for v in VALUES]
+
+    separate = cc.ModReduce(cc.KeySwitch(squared, switch_key))
+    fused = cc.KeySwitchAndModReduce(squared, switch_key, 1)
+    assert fused.GetLevel() == separate.GetLevel() == squared.GetLevel() + 1
+    assert decrypt(cc, fused, new.secretKey) == pytest.approx(expected, abs=1e-3)
+    assert decrypt(cc, separate, new.secretKey) == pytest.approx(expected, abs=1e-3)
+
+    in_place = squared.Clone()
+    cc.KeySwitchAndModReduceInPlace(in_place, switch_key, 1)
+    assert in_place.GetLevel() == fused.GetLevel()
+    assert decrypt(cc, in_place, new.secretKey) == pytest.approx(expected, abs=1e-3)
+
+
+def test_key_switch_down_and_mod_reduce(cc):
+    keys = cc.KeyGen()
+    cc.EvalMultKeyGen(keys.secretKey)
+    cc.EvalRotateKeyGen(keys.secretKey, [1])
+    ciphertext = encrypt(cc, keys)
+    squared = cc.EvalMult(ciphertext, ciphertext)
+    extended = cc.EvalFastRotationExt(squared, 1, cc.EvalFastRotationPrecompute(squared), True)
+    expected = [v * v for v in VALUES[1:] + VALUES[:1]]
+
+    separate = cc.ModReduce(cc.KeySwitchDown(extended))
+    fused = cc.KeySwitchDownAndModReduce(extended, 1)
+    assert fused.GetLevel() == separate.GetLevel() == squared.GetLevel() + 1
+    assert decrypt(cc, fused, keys.secretKey) == pytest.approx(expected, abs=1e-3)
+    assert decrypt(cc, separate, keys.secretKey) == pytest.approx(expected, abs=1e-3)

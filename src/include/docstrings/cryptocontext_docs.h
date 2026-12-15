@@ -1973,6 +1973,70 @@ const char* cc_KeySwitchDownFirstElement_docs = R"pbdoc(
     :rtype: DCRTPoly
 )pbdoc";
 
+const char* cc_CompressEvalKey_docs = R"pbdoc(
+    Creates a copy of an evaluation key with a reduced number of RNS limbs. The compressed key
+    can only be applied to ciphertexts with at most as many limbs as the compressed key and
+    takes less memory; key switching with it costs the same as with the full key. Not supported
+    for BFV.
+
+    :param evalKey: evaluation key to compress
+    :type evalKey: EvalKey
+    :param levels: number of RNS limbs to drop from the Q basis of the key
+    :type levels: int
+    :return: compressed evaluation key
+    :rtype: EvalKey
+)pbdoc";
+
+const char* cc_KeySwitchAndModReduce_docs = R"pbdoc(
+    Key switches a ciphertext and reduces its modulus by levels towers (ModReduce) in one fused
+    operation; bit-identical to KeySwitch followed by the internal modulus reduction. Hybrid
+    key switching only.
+
+    :param ciphertext: input ciphertext; must have 2 elements (use Relinearize first otherwise)
+    :type ciphertext: Ciphertext
+    :param evalKey: key switching key
+    :type evalKey: EvalKey
+    :param levels: number of towers to drop (the composite degree for composite scaling)
+    :type levels: int
+    :return: key switched and modulus-reduced ciphertext
+    :rtype: Ciphertext
+)pbdoc";
+
+const char* cc_KeySwitchAndModReduceInPlace_docs = R"pbdoc(
+    In-place version of KeySwitchAndModReduce.
+
+    :param ciphertext: ciphertext to modify; must have 2 elements (use Relinearize first otherwise)
+    :type ciphertext: Ciphertext
+    :param evalKey: key switching key
+    :type evalKey: EvalKey
+    :param levels: number of towers to drop
+    :type levels: int
+)pbdoc";
+
+const char* cc_KeySwitchDownAndModReduce_docs = R"pbdoc(
+    Scales a ciphertext down from the extended CRT basis P*Q to Q and reduces its modulus by
+    levels towers (ModReduce) in one fused operation; bit-identical to KeySwitchDown followed by
+    the internal modulus reduction. Hybrid key switching only.
+
+    :param ciphertext: input ciphertext in extended basis
+    :type ciphertext: Ciphertext
+    :param levels: number of towers to drop (the composite degree for composite scaling)
+    :type levels: int
+    :return: scaled down and modulus-reduced ciphertext
+    :rtype: Ciphertext
+)pbdoc";
+
+const char* cc_GetCKKSBootCorrection_docs = R"pbdoc(
+    Gets the correction c of ModRaise-first CKKS bootstrapping: the exponent of the scaling 2^-c
+    applied to the message before the modulus raise, i.e., the correction factor minus
+    log2(q0 / scaling factor), or 0 when the latter is larger (as with composite scaling). This
+    is the scaling a caller applies itself when passing correctionApplied = True to
+    EvalBootstrap. Always 0 in 128-bit builds. Supported only in CKKS.
+
+    :return: the correction
+    :rtype: int
+)pbdoc";
+
 const char* cc_KeySwitchDown_docs = R"pbdoc(
     Scale a ciphertext down from the extended CRT basis P*Q to Q. Hybrid key switching only.
 

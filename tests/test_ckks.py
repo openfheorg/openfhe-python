@@ -187,8 +187,7 @@ def test_eval_fast_rotation_matches_eval_rotate(ckks_context):
             plain.GetRealPackedValueArray(), abs=1e-3)
 
 
-@pytest.fixture(scope="module")
-def bootstrap_context():
+def make_bootstrap_context(correction_factor=0):
     """A toy CKKS context set up for bootstrapping 8 slots (no bootstrapping keys)."""
     level_budget = [1, 1]
     parameters = fhe.CCParamsCKKSRNS()
@@ -211,8 +210,62 @@ def bootstrap_context():
                     fhe.PKESchemeFeature.ADVANCEDSHE, fhe.PKESchemeFeature.FHE):
         cc.Enable(feature)
     keys = cc.KeyGen()
-    cc.EvalBootstrapSetup(level_budget, slots=8)
+    cc.EvalBootstrapSetup(level_budget, slots=8, correctionFactor=correction_factor)
     return cc, keys
+
+
+@pytest.fixture(scope="module")
+def bootstrap_context():
+    return make_bootstrap_context()
+
+
+@pytest.mark.parametrize("correction_factor", [10, 15])
+def test_get_ckks_boot_correction(correction_factor):
+    """The correction is the correction factor less log2(q0 / scaling factor), floored at 0.
+    OpenFHE always returns 0 in the 128-bit build."""
+    cc, _ = make_bootstrap_context(correction_factor)
+    assert cc.GetCKKSBootCorrectionFactor() == correction_factor
+    if fhe.get_native_int() == 128:
+        expected = 0
+    else:
+        expected = max(0, correction_factor - (60 - 50))  # the first and scaling modulus sizes
+    assert cc.GetCKKSBootCorrection() == expected
+
+
+def test_hybrid_ternary_secret_key_dist():
+    assert fhe.HYBRID_TERNARY == fhe.SecretKeyDist.HYBRID_TERNARY
+    parameters = fhe.CCParamsCKKSRNS()
+    parameters.SetSecretKeyDist(fhe.SecretKeyDist.HYBRID_TERNARY)
+    assert parameters.GetSecretKeyDist() == fhe.SecretKeyDist.HYBRID_TERNARY
+
+
+@pytest.mark.parametrize("level", ["HEORG24_128", "HEORG24_192", "HEORG24_256", "HE_SPARSE_H192_128"])
+def test_security_levels_2024(level):
+    """The ring dimension a level needs depends on the word size, so the test only checks
+    that a dimension that is too small for any of them is rejected."""
+    security_level = getattr(fhe.SecurityLevel, level)
+    assert getattr(fhe, level) == security_level
+    parameters = fhe.CCParamsCKKSRNS()
+    parameters.SetMultiplicativeDepth(8)
+    parameters.SetSecretKeyDist(fhe.SecretKeyDist.SPARSE_TERNARY)
+    parameters.SetSecurityLevel(security_level)
+    assert parameters.GetSecurityLevel() == security_level
+    assert fhe.GenCryptoContext(parameters).GetRingDimension() >= 1 << 15
+
+    parameters.SetRingDim(1 << 12)
+    with pytest.raises(RuntimeError, match="does not comply with HE standards"):
+        fhe.GenCryptoContext(parameters)
+    parameters.SetSecurityLevel(fhe.SecurityLevel.HEStd_NotSet)
+    assert fhe.GenCryptoContext(parameters).GetRingDimension() == 1 << 12
+
+
+def test_sparse_security_level_rejects_uniform_ternary_secrets():
+    parameters = fhe.CCParamsCKKSRNS()
+    parameters.SetMultiplicativeDepth(8)
+    parameters.SetSecretKeyDist(fhe.SecretKeyDist.UNIFORM_TERNARY)
+    parameters.SetSecurityLevel(fhe.SecurityLevel.HE_SPARSE_H192_128)
+    with pytest.raises(RuntimeError, match="sparse secrets"):
+        fhe.GenCryptoContext(parameters)
 
 
 def test_eval_bootstrap_correction_applied_is_passed_on(bootstrap_context):

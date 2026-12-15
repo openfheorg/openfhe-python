@@ -674,6 +674,8 @@ void bind_crypto_context(py::module &m) {
             py::doc(cc_setSchemeId_docs))
         .def("GetCKKSDataType", &CryptoContextImpl<DCRTPoly>::GetCKKSDataType,
             py::doc("Get the CKKS data type (real or complex)."))
+        .def("GetCKKSBootCorrection", &CC::GetCKKSBootCorrection,
+            py::doc(cc_GetCKKSBootCorrection_docs))
         .def("GetCKKSBootCorrectionFactor", &CC::GetCKKSBootCorrectionFactor,
             py::doc("Get the correction factor of CKKS bootstrapping (the number of bits the message "
                     "is scaled down by in total before the approximate modular reduction to improve "
@@ -913,12 +915,23 @@ void bind_crypto_context(py::module &m) {
             py::arg("newPrivateKey"),
             py::arg("levels") = 0,
             py::doc(cc_KeySwitchGen_docs), release_gil)
+        .def("CompressEvalKey", &CC::CompressEvalKey, py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_CompressEvalKey_docs), release_gil)
         .def("KeySwitch", &CC::KeySwitch, py::arg("ciphertext"), py::arg("evalKey"),
             py::doc(cc_KeySwitch_docs), release_gil)
+        .def("KeySwitchAndModReduce", &CC::KeySwitchAndModReduce,
+            py::arg("ciphertext"), py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_KeySwitchAndModReduce_docs), release_gil)
+        .def("KeySwitchAndModReduceInPlace", &CC::KeySwitchAndModReduceInPlace,
+            py::arg("ciphertext"), py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_KeySwitchAndModReduceInPlace_docs), release_gil)
         .def("KeySwitchInPlace", &CC::KeySwitchInPlace, py::arg("ciphertext"), py::arg("evalKey"),
             py::doc(cc_KeySwitchInPlace_docs), release_gil)
         .def("KeySwitchDown", &CC::KeySwitchDown, py::arg("ciphertext"),
             py::doc(cc_KeySwitchDown_docs), release_gil)
+        .def("KeySwitchDownAndModReduce", &CC::KeySwitchDownAndModReduce,
+            py::arg("ciphertext"), py::arg("levels"),
+            py::doc(cc_KeySwitchDownAndModReduce_docs), release_gil)
         .def("KeySwitchDownFirstElement", &CC::KeySwitchDownFirstElement, py::arg("ciphertext"),
             py::doc(cc_KeySwitchDownFirstElement_docs), release_gil)
         .def("KeySwitchExt", &CC::KeySwitchExt, py::arg("ciphertext"), py::arg("addFirst"),
@@ -1814,6 +1827,7 @@ void bind_enums_and_constants(py::module &m) {
         .value("UNIFORM_TERNARY", SecretKeyDist::UNIFORM_TERNARY)
         .value("SPARSE_TERNARY", SecretKeyDist::SPARSE_TERNARY)
         .value("SPARSE_ENCAPSULATED", SecretKeyDist::SPARSE_ENCAPSULATED)
+        .value("HYBRID_TERNARY", SecretKeyDist::HYBRID_TERNARY)
         .export_values();
 
     // ProxyReEncryptionMode
@@ -1878,6 +1892,10 @@ void bind_enums_and_constants(py::module &m) {
         .value("HEStd_192_quantum", SecurityLevel::HEStd_192_quantum)
         .value("HEStd_256_quantum", SecurityLevel::HEStd_256_quantum)
         .value("HEStd_NotSet", SecurityLevel::HEStd_NotSet)
+        .value("HEORG24_128", SecurityLevel::HEORG24_128)
+        .value("HEORG24_192", SecurityLevel::HEORG24_192)
+        .value("HEORG24_256", SecurityLevel::HEORG24_256)
+        .value("HE_SPARSE_H192_128", SecurityLevel::HE_SPARSE_H192_128)
         .export_values();
 
     //NATIVEINT function
