@@ -42,16 +42,18 @@ namespace py = pybind11;
 // auto cc_docs2 = py::doc(cc_docs);
 
 const char* cc_SetKeyGenLevel_docs = R"pbdoc(
-    For future use: setter for the level at which evaluation keys should be generated
+    Deprecated: has no effect. Use the levels argument of the Eval*KeyGen and KeySwitchGen
+    methods instead.
 
-    :param level: the level to set the key generation to
+    :param level: ignored
     :type level: int
 )pbdoc";
 
 const char* cc_GetKeyGenLevel_docs = R"pbdoc(
-    For future use: getter for the level at which evaluation keys should be generated
+    Deprecated: always returns 0. Use the levels argument of the Eval*KeyGen and KeySwitchGen
+    methods instead.
 
-    :return: The level used for key generation
+    :return: 0
     :rtype: int
 )pbdoc";
 
@@ -123,6 +125,10 @@ const char* cc_EvalMultKeyGen_docs = R"pbdoc(
 
     :param privateKey: the private key
     :type privateKey: PrivateKey
+    :param levels: number of RNS limbs to drop from the generated key relative to a full key
+                   (0 by default). The key can only be applied to ciphertexts with at most
+                   (full - levels) limbs. Not supported for BFV.
+    :type levels: int
 )pbdoc";
 
 const char* cc_EvalMultKeysGen_docs = R"pbdoc(
@@ -133,6 +139,9 @@ const char* cc_EvalMultKeysGen_docs = R"pbdoc(
 
     :param privateKey: the private key
     :type privateKey: PrivateKey
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default). Not supported for BFV.
+    :type levels: int
 )pbdoc";
 
 const char* cc_EvalRotateKeyGen_docs = R"pbdoc(
@@ -142,6 +151,9 @@ const char* cc_EvalRotateKeyGen_docs = R"pbdoc(
     :type privateKey: PrivateKey
     :param indexList: list of integers representing the indices
     :type indexList: list
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default). Not supported for BFV.
+    :type levels: int
 )pbdoc";
 
 const char* cc_MakeStringPlaintext_docs = R"pbdoc(
@@ -288,6 +300,20 @@ const char* cc_EvalFastRotation_docs = R"pbdoc(
     :rtype: Ciphertext
 )pbdoc";
 
+const char* cc_EvalFastRotationDefaultOrder_docs = R"pbdoc(
+    EvalFastRotation with the default cyclotomic order (2 * ring dimension); see the overload
+    that takes m.
+
+    :param ciphertext: the input ciphertext to perform the automorphism on
+    :type ciphertext: Ciphertext
+    :param index: the index of the rotation. Positive indices correspond to left rotations and negative indices correspond to right rotations.
+    :type index: int
+    :param digits: the precomputed ciphertext created by EvalFastRotationPrecompute using the digit decomposition at the precomputation step
+    :type digits: Ciphertext
+    :return: the rotated ciphertext
+    :rtype: Ciphertext
+)pbdoc";
+
 
 const char* cc_EvalFastRotationExt_docs = R"pbdoc(
     Only supported for hybrid key switching. Performs fast (hoisted) rotation and returns the results in the extended CRT basis P*Q
@@ -322,6 +348,10 @@ const char* cc_EvalAtIndexKeyGen_docs = R"pbdoc(
     :type privateKey: PrivateKey
     :param indexList: list of indices
     :type indexList: list
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default). The keys can only be applied to ciphertexts with at most
+                   (full - levels) limbs. Not supported for BFV.
+    :type levels: int
     :return: None
 )pbdoc";
 
@@ -365,6 +395,10 @@ const char* cc_KeySwitchGen_docs = R"pbdoc(
     :type oldPrivateKey: PrivateKey
     :param newPrivateKey: Target secret key.
     :type newPrivateKey: PrivateKey
+    :param levels: number of RNS limbs to drop from the generated key relative to a full key
+                   (0 by default). The key can only be applied to ciphertexts with at most
+                   (full - levels) limbs. Not supported for BFV.
+    :type levels: int
     :return: New evaluation key for key switching.
     :rtype: EvalKey
 )pbdoc";
@@ -405,7 +439,7 @@ const char* cc_EvalAddPlaintext_docs = R"pbdoc(
 const char* cc_EvalAddInPlace_docs = R"pbdoc(
     In-place homomorphic addition of two ciphertexts
 
-    :param ciphertext1: ciphertext1
+    :param ciphertext1: input/output ciphertext (first addend)
     :type ciphertext1: Ciphertext
     :param ciphertext2: second addend
     :type ciphertext2: Ciphertext
@@ -475,7 +509,7 @@ const char* cc_EvalSubfloat_docs = R"pbdoc(
 )pbdoc";
 
 const char* cc_EvalSubPlaintext_docs = R"pbdoc(
-    Subtraction of a ciphertext and a real number. Supported only in CKKS.
+    Homomorphic subtraction of a plaintext from a ciphertext
 
     :param ciphertext: minuend
     :type ciphertext: Ciphertext
@@ -805,6 +839,10 @@ const char* cc_EvalSumKeyGen_docs = R"pbdoc(
 
     :param privateKey: private key
     :type privateKey: PrivateKey
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default). The keys can only be applied to ciphertexts with at most
+                   (full - levels) limbs. Not supported for BFV.
+    :type levels: int
     :return: None
 )pbdoc";
 
@@ -813,6 +851,25 @@ const char* cc_EvalSumRowsKeyGen_docs = R"pbdoc(
 
     :param privateKey: Private key used for key generation.
     :type privateKey: PrivateKey
+    :param rowSize: Number of slots per row in the packed matrix.
+    :type rowSize: int
+    :param subringDim: Subring dimension (use cyclotomic order if 0).
+    :type subringDim: int
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default).
+    :type levels: int
+    :return: Map of generated evaluation keys.
+    :rtype: EvalKeyMap
+)pbdoc";
+
+const char* cc_EvalSumRowsKeyGenPublicKey_docs = R"pbdoc(
+    Generates automorphism keys for EvalSumRows (only for packed encoding). Kept for backwards
+    compatibility; the public key is unused.
+
+    :param privateKey: Private key used for key generation.
+    :type privateKey: PrivateKey
+    :param publicKey: Unused.
+    :type publicKey: PublicKey
     :param rowSize: Number of slots per row in the packed matrix.
     :type rowSize: int
     :param subringDim: Subring dimension (use cyclotomic order if 0).
@@ -826,6 +883,9 @@ const char* cc_EvalSumColsKeyGen_docs = R"pbdoc(
 
     :param privateKey: Private key used for key generation.
     :type privateKey: PrivateKey
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default).
+    :type levels: int
     :return: Map of generated evaluation keys.
     :rtype: EvalKeyMap
 )pbdoc";
@@ -1381,6 +1441,12 @@ const char* cc_EvalBootstrap_docs = R"pbdoc(
     :type numIterations: int
     :param precision: precision of initial bootstrapping algorithm. This value is determined by the user experimentally by first running EvalBootstrap with numIterations = 1 and precision = 0 (unused).
     :type precision: int
+    :param correctionApplied: whether the input has already been scaled by 2^-c, where c is the
+                              correction of ModRaise-first bootstrapping. The input may then be at
+                              the bottom level, and the result is scaled back up by 2^c as usual.
+                              Not available for two iterations, in the StC-first variant or in the
+                              128-bit build.
+    :type correctionApplied: bool
     :return: Ciphertext: the refreshed ciphertext
     :rtype: Ciphertext
 )pbdoc";
@@ -1605,6 +1671,10 @@ const char* cc_EvalAutomorphismKeyGen_docs = R"pbdoc(
     :type privateKey: PrivateKey
     :param indexList: list of automorphism indices to be computed.
     :type indexList: list
+    :param levels: number of RNS limbs to drop from the generated keys relative to full keys
+                   (0 by default). The keys can only be applied to ciphertexts with at most
+                   (full - levels) limbs. Not supported for BFV.
+    :type levels: int
     :return: returns the evaluation key
     :rtype: EvalKeyMap
 )pbdoc";
@@ -1848,6 +1918,8 @@ const char* cc_GetEvalAutomorphismNoKeyIndices_docs = R"pbdoc(
     :type keyTag: str
     :param indices: set of specific indices to check the key map against
     :type indices: set[int]
+    :param minNumTowers: keys with fewer towers than this are treated as missing
+    :type minNumTowers: int
     :return: indices that do not have automorphism keys associated with
     :rtype: set[int]
 )pbdoc";

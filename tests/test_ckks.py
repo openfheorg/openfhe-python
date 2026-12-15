@@ -185,3 +185,49 @@ def test_eval_fast_rotation_matches_eval_rotate(ckks_context):
         fast.SetLength(batch_size)
         assert fast.GetRealPackedValueArray() == pytest.approx(
             plain.GetRealPackedValueArray(), abs=1e-3)
+
+
+@pytest.fixture(scope="module")
+def bootstrap_context():
+    """A toy CKKS context set up for bootstrapping 8 slots (no bootstrapping keys)."""
+    level_budget = [1, 1]
+    parameters = fhe.CCParamsCKKSRNS()
+    parameters.SetSecretKeyDist(fhe.UNIFORM_TERNARY)
+    parameters.SetSecurityLevel(fhe.SecurityLevel.HEStd_NotSet)
+    parameters.SetRingDim(1 << 11)
+    parameters.SetBatchSize(8)
+    if fhe.get_native_int() == 128:
+        parameters.SetFirstModSize(89)
+        parameters.SetScalingModSize(78)
+        parameters.SetScalingTechnique(fhe.ScalingTechnique.FIXEDAUTO)
+    else:
+        parameters.SetFirstModSize(60)
+        parameters.SetScalingModSize(50)
+        parameters.SetScalingTechnique(fhe.ScalingTechnique.FLEXIBLEAUTO)
+    parameters.SetMultiplicativeDepth(2 + fhe.CryptoContext.GetBootstrapDepth(level_budget, fhe.UNIFORM_TERNARY))
+
+    cc = fhe.GenCryptoContext(parameters)
+    for feature in (fhe.PKESchemeFeature.PKE, fhe.PKESchemeFeature.KEYSWITCH, fhe.PKESchemeFeature.LEVELEDSHE,
+                    fhe.PKESchemeFeature.ADVANCEDSHE, fhe.PKESchemeFeature.FHE):
+        cc.Enable(feature)
+    keys = cc.KeyGen()
+    cc.EvalBootstrapSetup(level_budget, slots=8)
+    return cc, keys
+
+
+def test_eval_bootstrap_correction_applied_is_passed_on(bootstrap_context):
+    """OpenFHE rejects correctionApplied for two iterations (and in the 128-bit build)
+    before it bootstraps, so the error shows that the argument reaches the library."""
+    cc, keys = bootstrap_context
+    ct = cc.Encrypt(keys.publicKey, cc.MakeCKKSPackedPlaintext([0.1] * 8))
+    with pytest.raises(RuntimeError, match="correction"):
+        cc.EvalBootstrap(ct, numIterations=2, correctionApplied=True)
+
+
+@pytest.mark.skipif(fhe.get_native_int() != 64, reason="CKKS functional bootstrapping needs NATIVE_INT=64")
+def test_eval_fbt_setup_num_values_is_passed_on(bootstrap_context):
+    cc, keys = bootstrap_context
+    args = ([1, -1], 8, 2, 2, 1 << 50, keys.publicKey, [0, 0], [1, 1])
+    with pytest.raises(RuntimeError, match="exceeds the capacity of 8 slots"):
+        cc.EvalFBTSetup(*args, numValues=9)
+    cc.EvalFBTSetup(*args, numValues=8)

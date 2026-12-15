@@ -855,7 +855,7 @@ void bind_crypto_context(py::module &m) {
             py::arg("ciphertext"),
             py::arg("index"),
             py::arg("digits"),
-            py::doc(cc_EvalFastRotation_docs), release_gil)
+            py::doc(cc_EvalFastRotationDefaultOrder_docs), release_gil)
         .def("EvalFastRotationExt",
             [](CryptoContext<DCRTPoly>& self,
                 ConstCiphertext<DCRTPoly> ciphertext,
@@ -1087,7 +1087,7 @@ void bind_crypto_context(py::module &m) {
             py::arg("publicKey"),
             py::arg("rowSize") = 0,
             py::arg("subringDim") = 0,
-            py::doc(cc_EvalSumRowsKeyGen_docs), release_gil)
+            py::doc(cc_EvalSumRowsKeyGenPublicKey_docs), release_gil)
         // TODO (Oliveira, R.): Solve pointer handling bug when dealing with EvalKeyMap object for the next functions 
         .def("EvalSumColsKeyGen", &CryptoContextImpl<DCRTPoly>::EvalSumColsKeyGen,
             py::arg("privateKey"),
@@ -2059,7 +2059,7 @@ void bind_encodings(py::module &m) {
         .def("Decode", py::overload_cast<>(&PlaintextImpl::Decode), ptx_Decode_docs, release_gil)
         .def("Decode", py::overload_cast<size_t, double, ScalingTechnique, ExecutionMode>(&PlaintextImpl::Decode),
             py::arg("depth"), py::arg("scalingFactor"), py::arg("scalTech"), py::arg("executionMode"),
-            py::doc(ptx_Decode_docs), release_gil)
+            py::doc(ptx_DecodeCKKS_docs), release_gil)
         .def("LowBound", &PlaintextImpl::LowBound, ptx_LowBound_docs)
         .def("HighBound", &PlaintextImpl::HighBound, ptx_HighBound_docs)
         .def("SetFormat", &PlaintextImpl::SetFormat,
@@ -2085,7 +2085,6 @@ void bind_encodings(py::module &m) {
             py::doc("Set the number of packed slots."))
         .def("GetLogError", &PlaintextImpl::GetLogError,
             py::doc("Get log2 of the estimated standard deviation of the CKKS approximation error."))
-        .def("GetLogPrecision", &PlaintextImpl::GetLogPrecision)
         .def("GetStringValue", &PlaintextImpl::GetStringValue,
             py::doc("Get the plaintext value as a string (STRING encoding)."))
         .def("SetStringValue", &PlaintextImpl::SetStringValue, py::arg("value"),

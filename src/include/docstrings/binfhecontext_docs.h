@@ -155,6 +155,19 @@ const char* binfhe_EvalBinGate_docs = R"pbdoc(
     :type extended: bool
 )pbdoc";
 
+const char* binfhe_EvalBinGateVector_docs = R"pbdoc(
+    Evaluates a binary gate on a vector of ciphertexts (calls bootstrapping as a subroutine).
+
+    :param gate: The gate; can be MAJORITY, AND3, OR3, AND4, OR4, or CMUX.
+    :type gate: BINGATE
+    :param ctvector: Vector of ciphertexts.
+    :type ctvector: list[LWECiphertext]
+    :param extended: if true, the result is returned before key switching (modulus Q, dimension N)
+    :type extended: bool
+    :return: The resulting ciphertext.
+    :rtype: LWECiphertext
+)pbdoc";
+
 // EvalNOT
 const char* binfhe_EvalNOT_docs = R"pbdoc(
     Evaluates the NOT gate.

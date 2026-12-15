@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-BSD%202--Clause-blue.svg)](https://opensource.org/licenses/BSD-2-Clause)
 [![Python Versions](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![OpenFHE Version](https://img.shields.io/badge/OpenFHE-1.6.1%2B-green)](https://github.com/openfheorg/openfhe-development)
+[![OpenFHE Version](https://img.shields.io/badge/OpenFHE-1.6.2%2B-green)](https://github.com/openfheorg/openfhe-development)
 
 Python wrapper for the main cryptographic capabilities of the OpenFHE C++ library. `OpenFHE-Python` provides a more user-friendly interface for Python developers, while keeping the efficiency of C++ FHE operations.
 
@@ -48,8 +48,8 @@ The legacy build instructions below are for other operating systems where [openf
 
 Before building, make sure you have the following dependencies installed:
 
-- [OpenFHE 1.6.1+](https://github.com/openfheorg/openfhe-development) by following the instructions in [OpenFHE Documentation](https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/installation/installation.html)
-- [Python 3.10+](https://www.python.org/)
+- [OpenFHE 1.6.2+](https://github.com/openfheorg/openfhe-development) (minimum enforced by cmake) by following the instructions in [OpenFHE Documentation](https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/installation/installation.html)
+- [Python 3.10+](https://www.python.org/) (minimum enforced by cmake)
 - [pybind11 2.12+](https://pybind11.readthedocs.io/en/stable/installing.html) (minimum enforced by cmake)
 - [numpy](https://numpy.org/) (runtime): the module imports numpy at load time and uses it for the array fast paths — encoding plaintexts directly from 1-D numpy arrays (`MakeCKKSPackedPlaintext`, `MakePackedPlaintext`, `MakeCoefPackedPlaintext`) and returning decoded values as numpy arrays (`Plaintext.GetRealPackedValueArray`, `GetCKKSPackedValueArray`, `GetPackedValueArray`, `GetCoefPackedValueArray`). Runtime dependencies are listed in [requirements.txt](requirements.txt) (`pip install -r requirements.txt`); wheels built by the packager declare them automatically. pybind11 older than 2.12 silently corrupts numpy-2 arrays, which is why cmake enforces that minimum.
 
