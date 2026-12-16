@@ -29,8 +29,15 @@ EXAMPLES_UNSUPPORTED_ON_128 = {
 # some margin). A 128-bit integer is serialized as two 64-bit words, so the same
 # keys take 2x the space in binary and about 3.6x in JSON.
 EXAMPLES_DISK_SPACE_GB = {
-    "boolean-serial-json-dynamic-large-precision.py": {64: 5, 128: 16},
+    "boolean-serial-json-dynamic-large-precision.py": {64: 5},
     "boolean-serial-binary-dynamic-large-precision.py": {64: 1, 128: 2},
+}
+
+# Examples that need too much disk space on 128-bit builds to run on CI. This one
+# writes about 13.4 GB of JSON keys there. Its binary counterpart and
+# boolean-serial-json.py still cover large-precision keys and JSON on 128-bit.
+EXAMPLES_TOO_LARGE_ON_128 = {
+    "boolean-serial-json-dynamic-large-precision.py",
 }
 
 
@@ -60,6 +67,8 @@ def run_example(scripts_path, raw_modulename, require_main):
     """
     if fhe.get_native_int() == 128 and raw_modulename in EXAMPLES_UNSUPPORTED_ON_128:
         pytest.skip("this example's scaling technique is not supported for NATIVE_SIZE=128")
+    if fhe.get_native_int() == 128 and raw_modulename in EXAMPLES_TOO_LARGE_ON_128:
+        pytest.skip("this example needs too much disk space for NATIVE_SIZE=128")
     check_free_disk_space(raw_modulename)
     with tempfile.TemporaryDirectory() as td:
         os.mkdir(os.path.join(td, "demoData"))
