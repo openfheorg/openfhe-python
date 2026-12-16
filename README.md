@@ -8,6 +8,7 @@ Python wrapper for the main cryptographic capabilities of the OpenFHE C++ librar
 
 ## Table of Contents
 
+- [Breaking changes in v1.6.2.0](#breaking-changes-in-v1620)
 - [Breaking changes in v1.6](#breaking-changes-in-v16)
 - [Installing using pip](#installing-using-pip)
 - [Running from Docker](#running-from-docker)
@@ -19,6 +20,11 @@ Python wrapper for the main cryptographic capabilities of the OpenFHE C++ librar
 - [Running Examples](#code-examples)
 - [OpenFHE Python Wrapper Documentation](#openfhe-python-wrapper-documentation)
 - [Contributing Guide](#contributing-guide)
+
+## Breaking changes in v1.6.2.0
+
+- OpenFHE v1.6.2 or newer is required. The bindings no longer build against OpenFHE v1.6.1, and cmake stops with an error if an older OpenFHE is found.
+- `CryptoContext.SetKeyGenLevel` and `CryptoContext.GetKeyGenLevel` are deprecated and no longer do anything: the setter ignores its argument and the getter always returns 0 (it used to return the value that was set). To generate evaluation keys with fewer RNS limbs, pass the new `levels` argument to `EvalMultKeyGen`, `EvalMultKeysGen`, `EvalRotateKeyGen`, `EvalAtIndexKeyGen`, `EvalSumKeyGen`, `EvalSumRowsKeyGen`, `EvalSumColsKeyGen`, `EvalAutomorphismKeyGen` or `KeySwitchGen`.
 
 ## Breaking changes in v1.6
 

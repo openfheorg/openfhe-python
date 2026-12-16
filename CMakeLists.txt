@@ -24,7 +24,7 @@ if(APPLE)
 endif()
 
 find_package(OpenFHE ${OPENFHE_REQUIRED_VERSION} REQUIRED)
-message(STATUS "Building with OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
+message(STATUS "Found OpenFHE version: ${OpenFHE_VERSION}")
 
 # The bindings need the API of OpenFHE v1.6.2. Until it is released, that API is only in
 # development tags, which still report the package version 1.6.1, so find_package() cannot
