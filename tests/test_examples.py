@@ -24,6 +24,31 @@ EXAMPLES_UNSUPPORTED_ON_128 = {
     "FE-functional-bootstrapping-ckks.py",
 }
 
+# Examples that write large files to the temp directory, with the free space in GB
+# they need there for NATIVE_SIZE=64 and NATIVE_SIZE=128 (measured peak usage plus
+# some margin). A 128-bit integer is serialized as two 64-bit words, so the same
+# keys take 2x the space in binary and about 3.6x in JSON.
+EXAMPLES_DISK_SPACE_GB = {
+    "boolean-serial-json-dynamic-large-precision.py": {64: 5, 128: 16},
+    "boolean-serial-binary-dynamic-large-precision.py": {64: 1, 128: 2},
+}
+
+
+def check_free_disk_space(raw_modulename):
+    """
+    Fail early when the temp directory is too small for the example. OpenFHE does
+    not report a failed write, so a full disk would otherwise show up later as a
+    confusing deserialization error.
+    """
+    required_gb = EXAMPLES_DISK_SPACE_GB.get(raw_modulename, {}).get(fhe.get_native_int())
+    if required_gb is None:
+        return
+    tmp_dir = tempfile.gettempdir()
+    free_gb = shutil.disk_usage(tmp_dir).free / 2**30
+    if free_gb < required_gb:
+        pytest.fail(f"{raw_modulename} needs {required_gb} GB of free space in {tmp_dir}, "
+                    f"but only {free_gb:.1f} GB is available", pytrace=False)
+
 
 def run_example(scripts_path, raw_modulename, require_main):
     """
@@ -35,6 +60,7 @@ def run_example(scripts_path, raw_modulename, require_main):
     """
     if fhe.get_native_int() == 128 and raw_modulename in EXAMPLES_UNSUPPORTED_ON_128:
         pytest.skip("this example's scaling technique is not supported for NATIVE_SIZE=128")
+    check_free_disk_space(raw_modulename)
     with tempfile.TemporaryDirectory() as td:
         os.mkdir(os.path.join(td, "demoData"))
         modulename_py = os.path.basename(raw_modulename).replace("-", "_")
