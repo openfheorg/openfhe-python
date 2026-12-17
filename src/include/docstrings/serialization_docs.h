@@ -275,7 +275,7 @@ const char* serial_DeserializeEvalMultKeyString_docs = R"pbdoc(
     SerializeEvalMultKeyString and insert them into the static key cache, silently replacing
     any matching keys.
 
-    :param data: the serialized keys
+    :param data: the serialized keys (the BINARY overload names this argument ``bytes``)
     :type data: str | bytes
     :param sertype: serialization format the data was written in (JSON or BINARY)
     :type sertype: SERJSON | SERBINARY
@@ -301,7 +301,7 @@ const char* serial_DeserializeEvalAutomorphismKeyString_docs = R"pbdoc(
     SerializeEvalAutomorphismKeyString and insert them into the static key cache, silently
     replacing any matching keys.
 
-    :param data: the serialized keys
+    :param data: the serialized keys (the BINARY overload names this argument ``bytes``)
     :type data: str | bytes
     :param sertype: serialization format the data was written in (JSON or BINARY)
     :type sertype: SERJSON | SERBINARY

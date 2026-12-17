@@ -284,6 +284,7 @@ void bind_binfhe_context(py::module &m) {
                py::arg("extended") = false)
           .def("EvalBinGate",
                py::overload_cast<BINGATE, const std::vector<LWECiphertext>&, bool>(&BinFHEContext::EvalBinGate, py::const_),
+               binfhe_EvalBinGateVector_docs,
                py::arg("gate"),
                py::arg("ctvector"),
                py::arg("extended") = false)
@@ -401,7 +402,9 @@ static void bind_binfhe_serialization_for_sertype(py::module &m) {
     m.def("SerializeToFile",
           static_cast<bool (*)(const std::string&, const BinFHEContext&, const ST&)>(
               &Serial::SerializeToFile<BinFHEContext>),
-          py::arg("filename"), py::arg("obj"), py::arg("sertype"));
+          py::arg("filename"), py::arg("obj"), py::arg("sertype"),
+          py::doc("Serialize a BinFHEContext to a file in the given format (JSON or BINARY); returns "
+                  "true on success."));
     m.def("DeserializeBinFHECryptoContext", &BinFHEDeserializeFromFileWrapper<BinFHEContext, ST>,
           py::arg("filename"), py::arg("sertype"),
           py::doc("Deserialize a BinFHEContext from a file written by SerializeToFile; returns the "
@@ -409,7 +412,9 @@ static void bind_binfhe_serialization_for_sertype(py::module &m) {
     m.def("SerializeToFile",
           static_cast<bool (*)(const std::string&, const LWECiphertext&, const ST&)>(
               &Serial::SerializeToFile<LWECiphertext>),
-          py::arg("filename"), py::arg("obj"), py::arg("sertype"));
+          py::arg("filename"), py::arg("obj"), py::arg("sertype"),
+          py::doc("Serialize an LWECiphertext to a file in the given format (JSON or BINARY); returns "
+                  "true on success."));
     m.def("DeserializeLWECiphertext", &BinFHEDeserializeFromFileWrapper<LWECiphertext, ST>,
           py::arg("filename"), py::arg("sertype"),
           py::doc("Deserialize an LWECiphertext from a file written by SerializeToFile; returns the "
@@ -417,7 +422,9 @@ static void bind_binfhe_serialization_for_sertype(py::module &m) {
     m.def("SerializeToFile",
           static_cast<bool (*)(const std::string&, const LWEPrivateKey&, const ST&)>(
               &Serial::SerializeToFile<LWEPrivateKey>),
-          py::arg("filename"), py::arg("obj"), py::arg("sertype"));
+          py::arg("filename"), py::arg("obj"), py::arg("sertype"),
+          py::doc("Serialize an LWEPrivateKey to a file in the given format (JSON or BINARY); returns "
+                  "true on success."));
     m.def("DeserializeLWEPrivateKey", &BinFHEDeserializeFromFileWrapper<LWEPrivateKey, ST>,
           py::arg("filename"), py::arg("sertype"),
           py::doc("Deserialize an LWEPrivateKey from a file written by SerializeToFile; returns the "
@@ -425,7 +432,9 @@ static void bind_binfhe_serialization_for_sertype(py::module &m) {
     m.def("SerializeToFile",
           static_cast<bool (*)(const std::string&, const LWEPublicKey&, const ST&)>(
               &Serial::SerializeToFile<LWEPublicKey>),
-          py::arg("filename"), py::arg("obj"), py::arg("sertype"));
+          py::arg("filename"), py::arg("obj"), py::arg("sertype"),
+          py::doc("Serialize an LWEPublicKey to a file in the given format (JSON or BINARY); returns "
+                  "true on success."));
     m.def("DeserializeLWEPublicKey", &BinFHEDeserializeFromFileWrapper<LWEPublicKey, ST>,
           py::arg("filename"), py::arg("sertype"),
           py::doc("Deserialize an LWEPublicKey from a file written by SerializeToFile; returns the "
@@ -433,7 +442,9 @@ static void bind_binfhe_serialization_for_sertype(py::module &m) {
     m.def("SerializeToFile",
           static_cast<bool (*)(const std::string&, const RingGSWBTKey&, const ST&)>(
               &Serial::SerializeToFile<RingGSWBTKey>),
-          py::arg("filename"), py::arg("obj"), py::arg("sertype"));
+          py::arg("filename"), py::arg("obj"), py::arg("sertype"),
+          py::doc("Serialize a RingGSWBTKey (the FHEW bootstrapping keys) to a file in the given "
+                  "format (JSON or BINARY); returns true on success."));
     m.def("DeserializeBinFHEBTKey", &BinFHEDeserializeFromFileWrapper<RingGSWBTKey, ST>,
           py::arg("filename"), py::arg("sertype"),
           py::doc("Deserialize a RingGSWBTKey (the FHEW bootstrapping keys) from a file written by "

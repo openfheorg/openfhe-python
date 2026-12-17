@@ -674,6 +674,8 @@ void bind_crypto_context(py::module &m) {
             py::doc(cc_setSchemeId_docs))
         .def("GetCKKSDataType", &CryptoContextImpl<DCRTPoly>::GetCKKSDataType,
             py::doc("Get the CKKS data type (real or complex)."))
+        .def("GetCKKSBootCorrection", &CC::GetCKKSBootCorrection,
+            py::doc(cc_GetCKKSBootCorrection_docs))
         .def("GetCKKSBootCorrectionFactor", &CC::GetCKKSBootCorrectionFactor,
             py::doc("Get the correction factor of CKKS bootstrapping (the number of bits the message "
                     "is scaled down by in total before the approximate modular reduction to improve "
@@ -750,13 +752,16 @@ void bind_crypto_context(py::module &m) {
             py::doc(cc_SparseKeyGen_docs), release_gil)
         .def("EvalMultKeyGen", &CryptoContextImpl<DCRTPoly>::EvalMultKeyGen,
             py::arg("privateKey"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalMultKeyGen_docs), release_gil)
         .def("EvalMultKeysGen", &CryptoContextImpl<DCRTPoly>::EvalMultKeysGen,
             py::arg("privateKey"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalMultKeysGen_docs), release_gil)
         .def("EvalRotateKeyGen", &CryptoContextImpl<DCRTPoly>::EvalRotateKeyGen,
             py::arg("privateKey"),
             py::arg("indexList"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalRotateKeyGen_docs), release_gil)
         .def("MakeStringPlaintext", &CryptoContextImpl<DCRTPoly>::MakeStringPlaintext,
             py::arg("str"),
@@ -852,7 +857,7 @@ void bind_crypto_context(py::module &m) {
             py::arg("ciphertext"),
             py::arg("index"),
             py::arg("digits"),
-            py::doc(cc_EvalFastRotation_docs), release_gil)
+            py::doc(cc_EvalFastRotationDefaultOrder_docs), release_gil)
         .def("EvalFastRotationExt",
             [](CryptoContext<DCRTPoly>& self,
                 ConstCiphertext<DCRTPoly> ciphertext,
@@ -871,6 +876,7 @@ void bind_crypto_context(py::module &m) {
         .def("EvalAtIndexKeyGen", &CryptoContextImpl<DCRTPoly>::EvalAtIndexKeyGen,
             py::arg("privateKey"),
             py::arg("indexList"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalAtIndexKeyGen_docs), release_gil)
         .def("EvalAtIndex", &CryptoContextImpl<DCRTPoly>::EvalAtIndex,
             py::arg("ciphertext"),
@@ -907,13 +913,25 @@ void bind_crypto_context(py::module &m) {
         .def("KeySwitchGen", &CryptoContextImpl<DCRTPoly>::KeySwitchGen,
             py::arg("oldPrivateKey"),
             py::arg("newPrivateKey"),
+            py::arg("levels") = 0,
             py::doc(cc_KeySwitchGen_docs), release_gil)
+        .def("CompressEvalKey", &CC::CompressEvalKey, py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_CompressEvalKey_docs), release_gil)
         .def("KeySwitch", &CC::KeySwitch, py::arg("ciphertext"), py::arg("evalKey"),
             py::doc(cc_KeySwitch_docs), release_gil)
+        .def("KeySwitchAndModReduce", &CC::KeySwitchAndModReduce,
+            py::arg("ciphertext"), py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_KeySwitchAndModReduce_docs), release_gil)
+        .def("KeySwitchAndModReduceInPlace", &CC::KeySwitchAndModReduceInPlace,
+            py::arg("ciphertext"), py::arg("evalKey"), py::arg("levels"),
+            py::doc(cc_KeySwitchAndModReduceInPlace_docs), release_gil)
         .def("KeySwitchInPlace", &CC::KeySwitchInPlace, py::arg("ciphertext"), py::arg("evalKey"),
             py::doc(cc_KeySwitchInPlace_docs), release_gil)
         .def("KeySwitchDown", &CC::KeySwitchDown, py::arg("ciphertext"),
             py::doc(cc_KeySwitchDown_docs), release_gil)
+        .def("KeySwitchDownAndModReduce", &CC::KeySwitchDownAndModReduce,
+            py::arg("ciphertext"), py::arg("levels"),
+            py::doc(cc_KeySwitchDownAndModReduce_docs), release_gil)
         .def("KeySwitchDownFirstElement", &CC::KeySwitchDownFirstElement, py::arg("ciphertext"),
             py::doc(cc_KeySwitchDownFirstElement_docs), release_gil)
         .def("KeySwitchExt", &CC::KeySwitchExt, py::arg("ciphertext"), py::arg("addFirst"),
@@ -1055,17 +1073,20 @@ void bind_crypto_context(py::module &m) {
             py::doc(cc_EvalDivide_docs), release_gil)
         .def("EvalSumKeyGen", &CryptoContextImpl<DCRTPoly>::EvalSumKeyGen,
             py::arg("privateKey"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalSumKeyGen_docs), release_gil)
         .def("EvalSumRowsKeyGen",
             [](CryptoContextImpl<DCRTPoly>& self,
                 const PrivateKey<DCRTPoly> privateKey,
                 uint32_t rowSize,
-                uint32_t subringDim) {
-                return self.EvalSumRowsKeyGen(privateKey, rowSize, subringDim);
+                uint32_t subringDim,
+                uint32_t levels) {
+                return self.EvalSumRowsKeyGen(privateKey, rowSize, subringDim, levels);
             },
             py::arg("privateKey"),
             py::arg("rowSize") = 0,
             py::arg("subringDim") = 0,
+            py::arg("levels") = 0,
             py::doc(cc_EvalSumRowsKeyGen_docs), release_gil)
         .def("EvalSumRowsKeyGen",
             [](CryptoContextImpl<DCRTPoly>& self,
@@ -1079,10 +1100,11 @@ void bind_crypto_context(py::module &m) {
             py::arg("publicKey"),
             py::arg("rowSize") = 0,
             py::arg("subringDim") = 0,
-            py::doc(cc_EvalSumRowsKeyGen_docs), release_gil)
+            py::doc(cc_EvalSumRowsKeyGenPublicKey_docs), release_gil)
         // TODO (Oliveira, R.): Solve pointer handling bug when dealing with EvalKeyMap object for the next functions 
         .def("EvalSumColsKeyGen", &CryptoContextImpl<DCRTPoly>::EvalSumColsKeyGen,
             py::arg("privateKey"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalSumColsKeyGen_docs), release_gil)
         .def("EvalSum", &CryptoContextImpl<DCRTPoly>::EvalSum,
             py::arg("ciphertext"),
@@ -1287,6 +1309,7 @@ void bind_crypto_context(py::module &m) {
             py::arg("ciphertext"),
             py::arg("numIterations") = 1,
             py::arg("precision") = 0,
+            py::arg("correctionApplied") = false,
             py::doc(cc_EvalBootstrap_docs), release_gil)
         .def("EvalBootstrapStCFirst", &CC::EvalBootstrapStCFirst,
             py::arg("ciphertext"), py::arg("numIterations") = 1, py::arg("precision") = 0,
@@ -1394,9 +1417,10 @@ void bind_crypto_context(py::module &m) {
             py::doc(cc_EvalMaxSchemeSwitchingAlt_docs), release_gil)
         //TODO (Oliveira, R.): Solve pointer handling bug when returning EvalKeyMap objects for the next functions
         .def("EvalAutomorphismKeyGen",
-            py::overload_cast<const PrivateKey<DCRTPoly>, const std::vector<uint32_t>&>(&CryptoContextImpl<DCRTPoly>::EvalAutomorphismKeyGen, py::const_),
+            py::overload_cast<const PrivateKey<DCRTPoly>, const std::vector<uint32_t>&, uint32_t>(&CryptoContextImpl<DCRTPoly>::EvalAutomorphismKeyGen, py::const_),
             py::arg("privateKey"),
             py::arg("indexList"),
+            py::arg("levels") = 0,
             py::doc(cc_EvalAutomorphismKeyGen_docs), release_gil)
         .def("Compress", &CryptoContextImpl<DCRTPoly>::Compress,
             py::arg("ciphertext"),
@@ -1490,7 +1514,7 @@ void bind_crypto_context(py::module &m) {
             },
             py::doc(cc_GetAllEvalSumKeys_docs))
         .def_static("GetEvalAutomorphismNoKeyIndices", &CC::GetEvalAutomorphismNoKeyIndices,
-            py::arg("keyTag"), py::arg("indices"),
+            py::arg("keyTag"), py::arg("indices"), py::arg("minNumTowers") = 0,
             py::doc(cc_GetEvalAutomorphismNoKeyIndices_docs))
         .def_static("GetUniqueValues", &CC::GetUniqueValues,
             py::arg("oldValues"), py::arg("newValues"),
@@ -1803,6 +1827,7 @@ void bind_enums_and_constants(py::module &m) {
         .value("UNIFORM_TERNARY", SecretKeyDist::UNIFORM_TERNARY)
         .value("SPARSE_TERNARY", SecretKeyDist::SPARSE_TERNARY)
         .value("SPARSE_ENCAPSULATED", SecretKeyDist::SPARSE_ENCAPSULATED)
+        .value("HYBRID_TERNARY", SecretKeyDist::HYBRID_TERNARY)
         .export_values();
 
     // ProxyReEncryptionMode
@@ -1867,6 +1892,10 @@ void bind_enums_and_constants(py::module &m) {
         .value("HEStd_192_quantum", SecurityLevel::HEStd_192_quantum)
         .value("HEStd_256_quantum", SecurityLevel::HEStd_256_quantum)
         .value("HEStd_NotSet", SecurityLevel::HEStd_NotSet)
+        .value("HEORG24_128", SecurityLevel::HEORG24_128)
+        .value("HEORG24_192", SecurityLevel::HEORG24_192)
+        .value("HEORG24_256", SecurityLevel::HEORG24_256)
+        .value("HE_SPARSE_H192_128", SecurityLevel::HE_SPARSE_H192_128)
         .export_values();
 
     //NATIVEINT function
@@ -2048,7 +2077,7 @@ void bind_encodings(py::module &m) {
         .def("Decode", py::overload_cast<>(&PlaintextImpl::Decode), ptx_Decode_docs, release_gil)
         .def("Decode", py::overload_cast<size_t, double, ScalingTechnique, ExecutionMode>(&PlaintextImpl::Decode),
             py::arg("depth"), py::arg("scalingFactor"), py::arg("scalTech"), py::arg("executionMode"),
-            py::doc(ptx_Decode_docs), release_gil)
+            py::doc(ptx_DecodeCKKS_docs), release_gil)
         .def("LowBound", &PlaintextImpl::LowBound, ptx_LowBound_docs)
         .def("HighBound", &PlaintextImpl::HighBound, ptx_HighBound_docs)
         .def("SetFormat", &PlaintextImpl::SetFormat,
@@ -2074,7 +2103,6 @@ void bind_encodings(py::module &m) {
             py::doc("Set the number of packed slots."))
         .def("GetLogError", &PlaintextImpl::GetLogError,
             py::doc("Get log2 of the estimated standard deviation of the CKKS approximation error."))
-        .def("GetLogPrecision", &PlaintextImpl::GetLogPrecision)
         .def("GetStringValue", &PlaintextImpl::GetStringValue,
             py::doc("Get the plaintext value as a string (STRING encoding)."))
         .def("SetStringValue", &PlaintextImpl::SetStringValue, py::arg("value"),

@@ -106,29 +106,29 @@ void bind_fbt_crypto_context(DCRTCryptoContextClass &cls) {
             [](CC& self, const std::vector<int64_t>& coeffs, uint32_t numSlots, const py::int_& PIn,
                const py::int_& POut, const py::int_& Bigq, const PublicKey<DCRTPoly>& pubKey,
                const std::vector<uint32_t>& dim1, const std::vector<uint32_t>& levelBudget, uint32_t lvlsAfterBoot,
-               uint32_t depthLeveledComputation, size_t order) {
+               uint32_t depthLeveledComputation, size_t order, uint32_t numValues) {
                 self.EvalFBTSetup(coeffs, numSlots, openfhe_python::PyIntToInteger<BigInteger>(PIn),
                                   openfhe_python::PyIntToInteger<BigInteger>(POut),
                                   openfhe_python::PyIntToInteger<BigInteger>(Bigq), pubKey, dim1, levelBudget,
-                                  lvlsAfterBoot, depthLeveledComputation, order);
+                                  lvlsAfterBoot, depthLeveledComputation, order, numValues);
             },
             py::arg("coeffs"), py::arg("numSlots"), py::arg("PIn"), py::arg("POut"), py::arg("Bigq"),
             py::arg("pubKey"), py::arg("dim1"), py::arg("levelBudget"), py::arg("lvlsAfterBoot") = 0,
-            py::arg("depthLeveledComputation") = 0, py::arg("order") = (size_t)1,
+            py::arg("depthLeveledComputation") = 0, py::arg("order") = (size_t)1, py::arg("numValues") = 0,
             py::doc(cc_EvalFBTSetup_docs))
         .def("EvalFBTSetup",
             [](CC& self, const std::vector<std::complex<double>>& coeffs, uint32_t numSlots, const py::int_& PIn,
                const py::int_& POut, const py::int_& Bigq, const PublicKey<DCRTPoly>& pubKey,
                const std::vector<uint32_t>& dim1, const std::vector<uint32_t>& levelBudget, uint32_t lvlsAfterBoot,
-               uint32_t depthLeveledComputation, size_t order) {
+               uint32_t depthLeveledComputation, size_t order, uint32_t numValues) {
                 self.EvalFBTSetup(coeffs, numSlots, openfhe_python::PyIntToInteger<BigInteger>(PIn),
                                   openfhe_python::PyIntToInteger<BigInteger>(POut),
                                   openfhe_python::PyIntToInteger<BigInteger>(Bigq), pubKey, dim1, levelBudget,
-                                  lvlsAfterBoot, depthLeveledComputation, order);
+                                  lvlsAfterBoot, depthLeveledComputation, order, numValues);
             },
             py::arg("coeffs"), py::arg("numSlots"), py::arg("PIn"), py::arg("POut"), py::arg("Bigq"),
             py::arg("pubKey"), py::arg("dim1"), py::arg("levelBudget"), py::arg("lvlsAfterBoot") = 0,
-            py::arg("depthLeveledComputation") = 0, py::arg("order") = (size_t)1,
+            py::arg("depthLeveledComputation") = 0, py::arg("order") = (size_t)1, py::arg("numValues") = 0,
             py::doc(cc_EvalFBTSetup_docs))
         .def("EvalFBT",
             [](CC& self, ConstCiphertext<DCRTPoly> ciphertext, const std::vector<int64_t>& coeffs,

@@ -24,7 +24,19 @@ if(APPLE)
 endif()
 
 find_package(OpenFHE ${OPENFHE_REQUIRED_VERSION} REQUIRED)
-message(STATUS "Building with OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
+message(STATUS "Found OpenFHE version: ${OpenFHE_VERSION}")
+
+# The bindings need the API of OpenFHE v1.6.2. Until it is released, that API is only in
+# development tags, which still report the package version 1.6.1, so find_package() cannot
+# tell them from v1.6.1: look for a method added for v1.6.2 instead of failing later with
+# compiler errors in the bindings.
+# TODO: once v1.6.2 is released, set OPENFHE_REQUIRED_VERSION to 1.6.2 and remove this check.
+file(STRINGS "${OpenFHE_INCLUDE}/pke/cryptocontext.h" OPENFHE_HAS_V1_6_2_API
+     REGEX "CompressEvalKey" LIMIT_COUNT 1)
+if(NOT OPENFHE_HAS_V1_6_2_API)
+    message(FATAL_ERROR "OpenFHE v1.6.2 or newer is required, but the OpenFHE found in "
+        "${OpenFHE_INCLUDE} is older.")
+endif()
 
 # Allow the user to specify the path to the Python executable (if not provided, find it).
 # Python must be selected before pybind11 is found: pybind11 locks in the first Python
@@ -33,7 +45,7 @@ set(PYTHON_EXECUTABLE_PATH "" CACHE FILEPATH "Path to Python executable")
 if(PYTHON_EXECUTABLE_PATH)
     set(Python_EXECUTABLE "${PYTHON_EXECUTABLE_PATH}")
 endif()
-find_package(Python REQUIRED COMPONENTS Interpreter Development)
+find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development)
 
 set(PYBIND11_FINDPYTHON ON)
 # pybind11 2.12 is the first release that supports the numpy 2 ABI. Building with an

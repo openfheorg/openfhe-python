@@ -37,4 +37,4 @@ jobs:
     with:
       compiler: 'CLANG-18'
       native_backend: '64'
-      openfhe_development_branch: 'v1.6.1'
+      openfhe_development_branch: 'v1.6.1.1'

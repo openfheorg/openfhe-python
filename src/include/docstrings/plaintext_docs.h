@@ -101,6 +101,22 @@ const char* ptx_Decode_docs = R"pbdoc(
     :rtype: bool
 )pbdoc";
 
+const char* ptx_DecodeCKKS_docs = R"pbdoc(
+    Decode the polynomial into the plaintext for CKKS, i.e., divide by the scaling factor of the
+    ciphertext the plaintext was decrypted from (only implemented by CKKS packed encoding).
+
+    :param depth: noise scale degree of the decrypted ciphertext
+    :type depth: int
+    :param scalingFactor: scaling factor of the decrypted ciphertext
+    :type scalingFactor: float
+    :param scalTech: scaling technique of the scheme (selects the fixed or the level-specific scaling factor)
+    :type scalTech: ScalingTechnique
+    :param executionMode: EXEC_NOISE_ESTIMATION to decode only the noise estimate, EXEC_EVALUATION otherwise
+    :type executionMode: ExecutionMode
+    :return: true on success
+    :rtype: bool
+)pbdoc";
+
 const char* ptx_LowBound_docs = R"pbdoc(
     Calculate and return lower bound that can be encoded with the plaintext modulus the number to encode MUST be greater than this value
 
