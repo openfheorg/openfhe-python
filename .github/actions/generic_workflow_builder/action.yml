@@ -97,7 +97,8 @@ runs:
 
         ### run tests from the main openfhe_python location
         cd $OPENFHE_DIR/tests
-        pytest --run-all
+        bash "${{ github.action_path }}/run-test-with-memory.sh" "${{ inputs.module_name }}_pytest" \
+            pytest --run-all
 
         ### deactivate the virtual environment
         deactivate
