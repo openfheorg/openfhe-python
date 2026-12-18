@@ -139,6 +139,15 @@ const char* cc_EvalFBTSetup_docs = R"pbdoc(
     :type depthLeveledComputation: int
     :param order: order of the trigonometric Hermite interpolation (1, 2 or 3)
     :type order: int
+    :param numValues: number of values encrypted in the RLWE input (0 = as many as the slots
+                      hold: N for full packing, numSlots for sparse packing). With full packing,
+                      more than N/2 values occupy both coefficient halves and two ciphertexts
+                      are processed; N/2 values occupy the lower half and one ciphertext is
+                      processed, at half the cost of the modular reduction and the look-up table.
+                      With more than N/2 values, the imaginary parts of the slots carry data, so
+                      set CKKSDataType COMPLEX if complex plaintexts are encoded or the CKKS
+                      ciphertext is decrypted before EvalHomDecoding
+    :type numValues: int
 )pbdoc";
 
 const char* cc_EvalFBT_docs = R"pbdoc(

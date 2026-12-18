@@ -4,13 +4,13 @@ project (OpenFHE-Python)
 
 set(OPENFHE_PYTHON_VERSION_MAJOR 1)
 set(OPENFHE_PYTHON_VERSION_MINOR 6)
-set(OPENFHE_PYTHON_VERSION_PATCH 1)
+set(OPENFHE_PYTHON_VERSION_PATCH 2)
 set(OPENFHE_PYTHON_VERSION_TWEAK 0)
 set(OPENFHE_PYTHON_VERSION ${OPENFHE_PYTHON_VERSION_MAJOR}.${OPENFHE_PYTHON_VERSION_MINOR}.${OPENFHE_PYTHON_VERSION_PATCH}.${OPENFHE_PYTHON_VERSION_TWEAK})
 
-# OpenFHE version can be specified externally (-DOPENFHE_REQUIRED_VERSION=1.6.1)
+# OpenFHE version can be specified externally (-DOPENFHE_REQUIRED_VERSION=1.6.2
 if(NOT DEFINED OPENFHE_REQUIRED_VERSION)
-    set(OPENFHE_REQUIRED_VERSION "1.6.1" CACHE STRING "Required OpenFHE version")
+    set(OPENFHE_REQUIRED_VERSION "1.6.2" CACHE STRING "Required OpenFHE version")
 else()
     # User provided OPENFHE_REQUIRED_VERSION via -D
     message(STATUS "Using user-specified OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
@@ -24,7 +24,7 @@ if(APPLE)
 endif()
 
 find_package(OpenFHE ${OPENFHE_REQUIRED_VERSION} REQUIRED)
-message(STATUS "Building with OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
+message(STATUS "Found OpenFHE version: ${OpenFHE_VERSION}")
 
 # Allow the user to specify the path to the Python executable (if not provided, find it).
 # Python must be selected before pybind11 is found: pybind11 locks in the first Python
@@ -33,7 +33,7 @@ set(PYTHON_EXECUTABLE_PATH "" CACHE FILEPATH "Path to Python executable")
 if(PYTHON_EXECUTABLE_PATH)
     set(Python_EXECUTABLE "${PYTHON_EXECUTABLE_PATH}")
 endif()
-find_package(Python REQUIRED COMPONENTS Interpreter Development)
+find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development)
 
 set(PYBIND11_FINDPYTHON ON)
 # pybind11 2.12 is the first release that supports the numpy 2 ABI. Building with an
