@@ -23,7 +23,7 @@ Python wrapper for the main cryptographic capabilities of the OpenFHE C++ librar
 
 ## Breaking changes in v1.6.2.0
 
-- OpenFHE v1.6.2 or newer is required. The bindings no longer build against OpenFHE v1.6.1, and cmake stops with an error if an older OpenFHE is found.
+- OpenFHE v1.6.2 or newer is required. The bindings no longer build against OpenFHE v1.6.1.
 - `CryptoContext.SetKeyGenLevel` and `CryptoContext.GetKeyGenLevel` are deprecated and no longer do anything: the setter ignores its argument and the getter always returns 0 (it used to return the value that was set). To generate evaluation keys with fewer RNS limbs, pass the new `levels` argument to `EvalMultKeyGen`, `EvalMultKeysGen`, `EvalRotateKeyGen`, `EvalAtIndexKeyGen`, `EvalSumKeyGen`, `EvalSumRowsKeyGen`, `EvalSumColsKeyGen`, `EvalAutomorphismKeyGen` or `KeySwitchGen`.
 
 ## Breaking changes in v1.6
@@ -54,7 +54,7 @@ The legacy build instructions below are for other operating systems where [openf
 
 Before building, make sure you have the following dependencies installed:
 
-- [OpenFHE 1.6.2+](https://github.com/openfheorg/openfhe-development) (minimum enforced by cmake) by following the instructions in [OpenFHE Documentation](https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/installation/installation.html)
+- [OpenFHE 1.6.2+](https://github.com/openfheorg/openfhe-development) by following the instructions in [OpenFHE Documentation](https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/installation/installation.html)
 - [Python 3.10+](https://www.python.org/) (minimum enforced by cmake)
 - [pybind11 2.12+](https://pybind11.readthedocs.io/en/stable/installing.html) (minimum enforced by cmake)
 - [numpy](https://numpy.org/) (runtime): the module imports numpy at load time and uses it for the array fast paths — encoding plaintexts directly from 1-D numpy arrays (`MakeCKKSPackedPlaintext`, `MakePackedPlaintext`, `MakeCoefPackedPlaintext`) and returning decoded values as numpy arrays (`Plaintext.GetRealPackedValueArray`, `GetCKKSPackedValueArray`, `GetPackedValueArray`, `GetCoefPackedValueArray`). Runtime dependencies are listed in [requirements.txt](requirements.txt) (`pip install -r requirements.txt`); wheels built by the packager declare them automatically. pybind11 older than 2.12 silently corrupts numpy-2 arrays, which is why cmake enforces that minimum.

@@ -30,7 +30,7 @@ try:
     import openfhe
     release = openfhe.__version__
 except Exception:
-    release = '1.6.1.0'
+    release = '1.6.2.0'
 # The short X.Y version
 version = '.'.join(release.split('.')[:2])
 

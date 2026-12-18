@@ -4,13 +4,13 @@ project (OpenFHE-Python)
 
 set(OPENFHE_PYTHON_VERSION_MAJOR 1)
 set(OPENFHE_PYTHON_VERSION_MINOR 6)
-set(OPENFHE_PYTHON_VERSION_PATCH 1)
+set(OPENFHE_PYTHON_VERSION_PATCH 2)
 set(OPENFHE_PYTHON_VERSION_TWEAK 0)
 set(OPENFHE_PYTHON_VERSION ${OPENFHE_PYTHON_VERSION_MAJOR}.${OPENFHE_PYTHON_VERSION_MINOR}.${OPENFHE_PYTHON_VERSION_PATCH}.${OPENFHE_PYTHON_VERSION_TWEAK})
 
-# OpenFHE version can be specified externally (-DOPENFHE_REQUIRED_VERSION=1.6.1)
+# OpenFHE version can be specified externally (-DOPENFHE_REQUIRED_VERSION=1.6.2
 if(NOT DEFINED OPENFHE_REQUIRED_VERSION)
-    set(OPENFHE_REQUIRED_VERSION "1.6.1" CACHE STRING "Required OpenFHE version")
+    set(OPENFHE_REQUIRED_VERSION "1.6.2" CACHE STRING "Required OpenFHE version")
 else()
     # User provided OPENFHE_REQUIRED_VERSION via -D
     message(STATUS "Using user-specified OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
@@ -25,18 +25,6 @@ endif()
 
 find_package(OpenFHE ${OPENFHE_REQUIRED_VERSION} REQUIRED)
 message(STATUS "Found OpenFHE version: ${OpenFHE_VERSION}")
-
-# The bindings need the API of OpenFHE v1.6.2. Until it is released, that API is only in
-# development tags, which still report the package version 1.6.1, so find_package() cannot
-# tell them from v1.6.1: look for a method added for v1.6.2 instead of failing later with
-# compiler errors in the bindings.
-# TODO: once v1.6.2 is released, set OPENFHE_REQUIRED_VERSION to 1.6.2 and remove this check.
-file(STRINGS "${OpenFHE_INCLUDE}/pke/cryptocontext.h" OPENFHE_HAS_V1_6_2_API
-     REGEX "CompressEvalKey" LIMIT_COUNT 1)
-if(NOT OPENFHE_HAS_V1_6_2_API)
-    message(FATAL_ERROR "OpenFHE v1.6.2 or newer is required, but the OpenFHE found in "
-        "${OpenFHE_INCLUDE} is older.")
-endif()
 
 # Allow the user to specify the path to the Python executable (if not provided, find it).
 # Python must be selected before pybind11 is found: pybind11 locks in the first Python
