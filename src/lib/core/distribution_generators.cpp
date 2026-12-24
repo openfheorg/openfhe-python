@@ -30,10 +30,12 @@
 //==================================================================================
 
 // Bindings for the core distribution generators. The samples are returned as Python
-// ints and numpy arrays; the generators are immutable, so that sampling can release
-// the GIL while other threads use the same generator.
+// ints and numpy arrays; the generators are immutable, so that vector sampling can
+// release the GIL while other threads use the same generator. Single samples take
+// microseconds at most and keep the GIL.
 
 #include "bindings.h"
+#include "distribution_generators_docs.h"
 #include "integer_conversions.h"
 
 #include "openfhe.h"
@@ -46,6 +48,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace lbcrypto;
@@ -75,9 +78,15 @@ NativeInteger CheckedModulus(const py::int_& modulus) {
     return q;
 }
 
-template <typename Out, typename In>
-py::array_t<Out> ToArray(const std::vector<In>& values) {
-    py::array_t<Out> result(static_cast<py::ssize_t>(values.size()));
+// Hands the samples to numpy without a copy.
+py::array_t<int64_t> ToArray(std::vector<int64_t>&& samples) {
+    auto* values = new std::vector<int64_t>(std::move(samples));
+    py::capsule owner(values, [](void* p) { delete static_cast<std::vector<int64_t>*>(p); });
+    return py::array_t<int64_t>(static_cast<py::ssize_t>(values->size()), values->data(), owner);
+}
+
+py::array_t<int64_t> ToArray(const std::vector<int32_t>& values) {
+    py::array_t<int64_t> result(static_cast<py::ssize_t>(values.size()));
     std::copy(values.begin(), values.end(), result.mutable_data());
     return result;
 }
@@ -91,23 +100,30 @@ py::array_t<uint64_t> ToArray(const NativeVector& values) {
     return result;
 }
 
+int64_t GenerateIntegerKarney(double mean, double stddev) {
+    if (!(std::abs(mean) <= MAX_STD))
+        throw py::value_error("the absolute value of the mean must be at most 2^59, got " + std::to_string(mean));
+    // Below 1, the rejection loop of Karney's method can run practically forever for a non-integer mean.
+    if (!(stddev >= 1.0 && stddev <= MAX_STD))
+        throw py::value_error("the standard deviation must be between 1 and 2^59, got " + std::to_string(stddev));
+    // Shifting by an integer does not change the distribution. Sampling around the fractional part keeps
+    // the double-precision arithmetic of the sampler exact enough for means of any size.
+    const double shift = std::floor(mean);
+    return static_cast<int64_t>(shift) + DggType::GenerateIntegerKarney(mean - shift, stddev);
+}
+
 }  // namespace
 
 void bind_distribution_generators(py::module& m) {
-    py::class_<DggType>(m, "DiscreteGaussianGenerator",
-            "Samples integers from the discrete Gaussian distribution centered at zero, using OpenFHE's "
-            "cryptographically secure pseudorandom number generator.\n\n"
-            "Real-valued noise can be sampled in fixed point: for a standard deviation sigma and a "
-            "scale such as 2**40, DiscreteGaussianGenerator(sigma * scale).GenerateIntVector(size) / scale "
-            "is Gaussian with a resolution of 1 / scale.")
+    py::class_<DggType>(m, "DiscreteGaussianGenerator", dgg_docs)
         .def(py::init([](double std) { return DggType(CheckedStd(std)); }),
             py::arg("std") = 1.0,
-            py::doc("Create a generator with the standard deviation std, which must be positive and at most 2^59."))
+            py::doc(dgg_init_docs))
         .def("GetStd", &DggType::GetStd,
-            py::doc("Get the standard deviation."))
+            py::doc(dgg_GetStd_docs))
         // DggType::GenerateInt supports only standard deviations below KARNEY_THRESHOLD
         .def("GenerateInt", [](const DggType& self) { return self.GenerateIntVector(1)[0]; },
-            py::doc("Generate one sample."), release_gil)
+            py::doc(dgg_GenerateInt_docs))
         .def("GenerateIntVector",
             [](const DggType& self, uint32_t size) {
                 std::vector<int64_t> values;
@@ -115,73 +131,61 @@ void bind_distribution_generators(py::module& m) {
                     py::gil_scoped_release release;
                     values = self.GenerateIntVector(size);
                 }
-                return ToArray<int64_t>(values);
+                return ToArray(std::move(values));
             },
             py::arg("size"),
-            py::doc("Generate size samples as a 1-D numpy int64 array."))
-        .def_static("GenerateIntegerKarney",
-            [](double mean, double stddev) {
-                if (!(std::abs(mean) <= MAX_STD))
-                    throw py::value_error("the absolute value of the mean must be at most 2^59, got " +
-                                          std::to_string(mean));
-                return DggType::GenerateIntegerKarney(mean, CheckedStd(stddev));
-            },
+            py::doc(dgg_GenerateIntVector_docs))
+        .def_static("GenerateIntegerKarney", &GenerateIntegerKarney,
             py::arg("mean"), py::arg("stddev"),
-            py::doc("Generate one sample from the discrete Gaussian distribution with an arbitrary real center "
-                    "mean and the standard deviation stddev, using Karney's method."));
+            py::doc(dgg_GenerateIntegerKarney_docs));
 
-    py::class_<DugType>(m, "DiscreteUniformGenerator",
-            "Samples integers uniformly from [0, modulus), using OpenFHE's cryptographically secure "
-            "pseudorandom number generator.")
+    py::class_<DugType>(m, "DiscreteUniformGenerator", dug_docs)
         .def(py::init([](const py::int_& modulus) { return DugType(CheckedModulus(modulus)); }),
             py::arg("modulus"),
-            py::doc("Create a generator for the given modulus, which must be positive and fit the native "
-                    "integer size of the OpenFHE build (see get_native_int)."))
+            py::doc(dug_init_docs))
         .def("GenerateInteger",
             [](const DugType& self) { return openfhe_python::IntegerToPyInt(self.GenerateInteger()); },
-            py::doc("Generate one sample."))
+            py::doc(dug_GenerateInteger_docs))
         .def("GenerateVector",
             [](const DugType& self, uint32_t size) {
+                if constexpr (sizeof(BasicInteger) > sizeof(uint64_t)) {
+                    // DugType has no getter for the modulus, but an empty vector carries it
+                    if (self.GenerateVector(0).GetModulus() > NativeInteger(std::numeric_limits<uint64_t>::max()))
+                        throw py::value_error("samples for a modulus above 64 bits do not fit a numpy uint64 array; "
+                                              "use GenerateInteger");
+                }
                 NativeVector values;
                 {
                     py::gil_scoped_release release;
                     values = self.GenerateVector(size);
                 }
-                if constexpr (sizeof(BasicInteger) > sizeof(uint64_t)) {
-                    if (values.GetModulus() > NativeInteger(std::numeric_limits<uint64_t>::max()))
-                        throw py::value_error("samples for a modulus above 64 bits do not fit a numpy uint64 array; "
-                                              "use GenerateInteger");
-                }
                 return ToArray(values);
             },
             py::arg("size"),
-            py::doc("Generate size samples as a 1-D numpy uint64 array. The modulus must fit 64 bits."));
+            py::doc(dug_GenerateVector_docs));
 
-    py::class_<TugType>(m, "TernaryUniformGenerator",
-            "Samples integers uniformly from {-1, 0, 1}, using OpenFHE's cryptographically secure "
-            "pseudorandom number generator.")
-        .def(py::init<>())
+    py::class_<TugType>(m, "TernaryUniformGenerator", tug_docs)
+        .def(py::init<>(),
+            py::doc(tug_init_docs))
         .def("GenerateIntVector",
             [](const TugType& self, uint32_t size, uint32_t h) {
                 std::vector<int32_t> values;
+                // for size 0 and a nonzero h, OpenFHE would draw indices from the invalid range [0, -1]
                 if (size > 0) {
                     py::gil_scoped_release release;
                     values = self.GenerateIntVector(size, h);
                 }
-                return ToArray<int64_t>(values);
+                return ToArray(values);
             },
             py::arg("size"), py::arg("h") = 0,
-            py::doc("Generate size samples as a 1-D numpy int64 array. A nonzero h selects the sparse "
-                    "distribution with exactly min(h, size) nonzero entries, roughly half of them 1 and "
-                    "half of them -1."));
+            py::doc(tug_GenerateIntVector_docs));
 
-    py::class_<BugType>(m, "BinaryUniformGenerator",
-            "Samples integers uniformly from {0, 1}, using OpenFHE's cryptographically secure "
-            "pseudorandom number generator.")
-        .def(py::init<>())
+    py::class_<BugType>(m, "BinaryUniformGenerator", bug_docs)
+        .def(py::init<>(),
+            py::doc(bug_init_docs))
         .def("GenerateInteger",
             [](const BugType& self) { return openfhe_python::IntegerToPyInt(self.GenerateInteger()); },
-            py::doc("Generate one sample."))
+            py::doc(bug_GenerateInteger_docs))
         .def("GenerateVector",
             [](const BugType& self, uint32_t size) {
                 NativeVector values;
@@ -192,5 +196,5 @@ void bind_distribution_generators(py::module& m) {
                 return ToArray(values);
             },
             py::arg("size"),
-            py::doc("Generate size samples as a 1-D numpy uint64 array."));
+            py::doc(bug_GenerateVector_docs));
 }

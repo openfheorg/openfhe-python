@@ -5,7 +5,7 @@ import numpy as np
 import openfhe as fhe
 import pytest
 
-# The generators cannot be seeded, so the statistical checks allow a deviation of
+# The generators cannot be seeded from Python, so the statistical checks allow a deviation of
 # SIGMAS standard errors, which a correct sampler exceeds with probability below 1e-14.
 SIZE = 20000
 SIGMAS = 8
@@ -55,6 +55,26 @@ def test_gaussian_karney(mean, std):
     samples = [fhe.DiscreteGaussianGenerator.GenerateIntegerKarney(mean, std) for _ in range(SIZE)]
     assert all(isinstance(s, int) for s in samples)
     assert_moments(samples, mean, std, kurtosis=3)
+
+
+# At these means a double has no room left for the fractions of the sampler's arithmetic
+@pytest.mark.parametrize("mean", [2**52 - 1, 2**56, -(2**58), 2**59])
+def test_gaussian_karney_large_mean(mean):
+    samples = [fhe.DiscreteGaussianGenerator.GenerateIntegerKarney(float(mean), 3.19) - mean for _ in range(SIZE)]
+    assert_moments(samples, 0, 3.19, kurtosis=3)
+    # the central values must all occur, with the expected frequencies
+    weights = {x: math.exp(-(x**2) / (2 * 3.19**2)) for x in range(-40, 41)}
+    total = sum(weights.values())
+    for x in range(-6, 7):
+        p = weights[x] / total
+        assert abs(samples.count(x) - SIZE * p) < SIGMAS * math.sqrt(SIZE * p * (1 - p))
+
+
+# Below 1, Karney's method can take practically forever for a non-integer mean
+@pytest.mark.parametrize("std", [0.01, 0.99])
+def test_gaussian_karney_rejects_small_std(std):
+    with pytest.raises(ValueError):
+        fhe.DiscreteGaussianGenerator.GenerateIntegerKarney(0.5, std)
 
 
 def test_gaussian_fixed_point():
@@ -125,6 +145,11 @@ def test_uniform_rejects_invalid_modulus(modulus, error):
         fhe.DiscreteUniformGenerator(modulus)
 
 
+def test_uniform_requires_modulus():
+    with pytest.raises(TypeError):
+        fhe.DiscreteUniformGenerator()
+
+
 def test_ternary():
     samples = fhe.TernaryUniformGenerator().GenerateIntVector(SIZE)
     assert samples.dtype == np.int64
@@ -155,6 +180,27 @@ def test_empty_vectors():
     assert fhe.DiscreteUniformGenerator(5).GenerateVector(0).shape == (0,)
     assert fhe.TernaryUniformGenerator().GenerateIntVector(0, 5).shape == (0,)
     assert fhe.BinaryUniformGenerator().GenerateVector(0).shape == (0,)
+
+
+@pytest.mark.parametrize("sample", [
+    fhe.DiscreteGaussianGenerator().GenerateIntVector,
+    fhe.DiscreteUniformGenerator(5).GenerateVector,
+    fhe.TernaryUniformGenerator().GenerateIntVector,
+    fhe.BinaryUniformGenerator().GenerateVector,
+], ids=["gaussian", "uniform", "ternary", "binary"])
+def test_rejects_negative_size(sample):
+    with pytest.raises(TypeError):
+        sample(-1)
+
+
+def test_vectors_outlive_generator():
+    """The arrays own their samples and are writable."""
+    samples = fhe.DiscreteGaussianGenerator(3.19).GenerateIntVector(SIZE)
+    copy = samples.copy()
+    fhe.DiscreteGaussianGenerator(3.19).GenerateIntVector(SIZE)
+    assert np.array_equal(samples, copy)
+    samples[0] = 7
+    assert samples[0] == 7
 
 
 def test_threads_draw_independent_samples():
