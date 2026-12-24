@@ -25,4 +25,5 @@ while keeping the efficiency of C++ FHE operations.
    pke_enums
    binfhe
    binfhe_enums
+   distribution_generators
 

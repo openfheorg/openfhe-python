@@ -66,5 +66,6 @@ void bind_serialization(pybind11::module &m);
 void bind_sch_swch_params(pybind11::module &m);
 void bind_fbt_crypto_context(DCRTCryptoContextClass &cls);
 void bind_fbt(pybind11::module &m);
+void bind_distribution_generators(pybind11::module &m);
 
 #endif // __BINDINGS_H__

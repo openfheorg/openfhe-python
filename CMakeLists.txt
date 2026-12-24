@@ -84,6 +84,7 @@ pybind11_add_module(openfhe
                     src/lib/bindings.cpp
                     src/lib/binfhe_bindings.cpp
                     src/lib/binfhe/binfhecontext_wrapper.cpp
+                    src/lib/core/distribution_generators.cpp
                     src/lib/pke/serialization.cpp
                     src/lib/pke/fbt.cpp
                     src/lib/pke/schemeswitching_data_serializer.cpp
