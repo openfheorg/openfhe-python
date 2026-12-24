@@ -16,6 +16,13 @@ else()
     message(STATUS "Using user-specified OpenFHE version: ${OPENFHE_REQUIRED_VERSION}")
 endif()
 
+# Default to an optimized build, as openfhe-development does. Without a build type the
+# module is compiled with no -O flag, which makes loading and releasing objects slow.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING
+        "Choose the type of build, options are: Debug, Release, RelWithDebInfo, or MinSizeRel." FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 option( BUILD_STATIC "Set to ON to include static versions of the library" OFF)
 
