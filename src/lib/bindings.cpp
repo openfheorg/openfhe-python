@@ -2393,7 +2393,9 @@ PYBIND11_MODULE(openfhe, m) {
     // sequence of function calls matters
     m.doc() = "Open-Source Fully Homomorphic Encryption Library";
     m.attr("__version__") = OPENFHE_PYTHON_VERSION_STR;
+    // core library
     bind_DCRTPoly(m);
+    bind_distribution_generators(m);
     // binfhe library
     bind_binfhe_enums(m);
     bind_binfhe_ciphertext(m);
