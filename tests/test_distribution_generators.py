@@ -50,7 +50,8 @@ def test_gaussian_default_std():
     assert fhe.DiscreteGaussianGenerator().GetStd() == 1.0
 
 
-@pytest.mark.parametrize("mean, std", [(0.0, 5.0), (10.25, 5.0), (-1000.5, 2.0**20)])
+# 1 is the smallest standard deviation that GenerateIntegerKarney accepts
+@pytest.mark.parametrize("mean, std", [(0.0, 5.0), (10.25, 5.0), (-1000.5, 2.0**20), (0.5, 1.0)])
 def test_gaussian_karney(mean, std):
     samples = [fhe.DiscreteGaussianGenerator.GenerateIntegerKarney(mean, std) for _ in range(SIZE)]
     assert all(isinstance(s, int) for s in samples)
@@ -194,7 +195,7 @@ def test_rejects_negative_size(sample):
 
 
 def test_vectors_outlive_generator():
-    """The arrays own their samples and are writable."""
+    """The arrays keep their samples alive and are writable."""
     samples = fhe.DiscreteGaussianGenerator(3.19).GenerateIntVector(SIZE)
     copy = samples.copy()
     fhe.DiscreteGaussianGenerator(3.19).GenerateIntVector(SIZE)
